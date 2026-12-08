@@ -127,6 +127,44 @@ Add check times by adding `<dict>` entries to `StartCalendarInterval` in
 launchctl bootout gui/$(id -u)/com.anmol.westedge; launchctl bootout gui/$(id -u)/com.anmol.westedge.digest; rm ~/Library/LaunchAgents/com.anmol.westedge*.plist
 ```
 
+## Running in GitHub Actions (laptop-independent)
+
+`launchd` only runs while the Mac is awake. This Mac sleeps after 1 minute on
+battery, and launchd fires a missed `StartCalendarInterval` job **once** on wake,
+not once per missed window — so a closed lid means missed checks. The Actions
+workflow covers that.
+
+`.github/workflows/watch.yml` runs the same six checks in GitHub's cloud. Both
+watchers can run together: de-dup state is per-watcher, so you may get one
+duplicate alert, which is the right trade against missing a unit.
+
+### Setup
+
+1. **Add the SSH key** at <https://github.com/settings/ssh/new> — paste
+   `~/.ssh/id_ed25519.pub`.
+2. **Create a private repo** at <https://github.com/new>, named
+   `west-edge-watch`, with no README/licence/gitignore.
+3. **Push:**
+   ```bash
+   git remote add origin git@github.com:<you>/west-edge-watch.git && git push -u origin main
+   ```
+4. **Add the app password** as a repo secret named `WEST_EDGE_APP_PASSWORD`
+   (Settings -> Secrets and variables -> Actions -> New repository secret).
+   Optionally set a repo *variable* `WEST_EDGE_TO` to mail a different address.
+5. **Test it** from the Actions tab -> "West Edge watch" -> Run workflow.
+
+### Notes
+
+- Cron is **UTC and ignores DST**. The times are set for PST (UTC-8); after
+  8 Mar 2027 they land an hour later local.
+- GitHub may delay scheduled runs by several minutes under load, and skips
+  schedules on repos with no activity for 60 days — the state commits keep it active.
+- De-dup state is committed back to `state.json`, because a runner's `$HOME` is
+  wiped between runs; without it you'd get the same alert on all six checks.
+  `concurrency` plus a rebase-retry prevents two runs clobbering each other.
+- The app password is only ever a GitHub secret or a keychain entry; it is never
+  committed. `notify.py` reads `WEST_EDGE_APP_PASSWORD` first, then the keychain.
+
 ## Known limits
 
 - **Booking is not automated.** The watcher gets you the unit and a direct link;

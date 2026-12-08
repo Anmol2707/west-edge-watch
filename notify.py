@@ -21,8 +21,10 @@ import time
 from email.message import EmailMessage
 
 SERVICE = "west-edge-watch"
-ACCOUNT = os.environ.get("WEST_EDGE_FROM", "anmol.malhotra7@gmail.com")
-TO = os.environ.get("WEST_EDGE_TO", ACCOUNT)
+# `or` not get(k, default): CI passes an empty string for an unset repo
+# variable, and that would otherwise win over the default.
+ACCOUNT = os.environ.get("WEST_EDGE_FROM") or "anmol.malhotra7@gmail.com"
+TO = os.environ.get("WEST_EDGE_TO") or ACCOUNT
 
 
 def _validate(pw, where):
