@@ -22,9 +22,7 @@ Units ending in `08` are **two different apartments**:
 | `T08` | 9+ (tower) | 1,362 sf | 2BR / 2BA | **This is 1508's line** |
 | `P08` | 2–8 (podium) | 852 sf | 1BR / 1BA | Different apartment |
 
-The email shows **only `T08`** — the podium 1-beds were pure noise. Alerts still
-cover any mispriced 2BR anywhere in the tower (see below), which appear in a
-separate "not T08" block only when they exist.
+The email shows **only `T08`**, and only `T08` can trigger an alert.
 
 Email is sent as HTML with a plain-text alternative. Gmail renders `text/plain`
 in a proportional font, which destroys column alignment, so the tables are real
@@ -32,11 +30,11 @@ HTML tables.
 
 ### Alert rules
 
-Email fires immediately when either is true:
+Email fires immediately when a **`T08`** unit — the 1508 line — is listed at or
+under the threshold. Nothing else alerts: not the podium `P08` 1-beds, not other
+2-bedroom plans (`T01`, `T03`, `T06`). Only this stack.
 
-1. A `T08` unit (the 1508 line) is listed at or under the threshold.
-2. **Any** 2BR+ unit is listed at or under the threshold — this is the real
-   glitch-catcher, since a mispriced 2BR anywhere in the tower is worth grabbing.
+(`--include-podium-08` additionally alerts on `P08`; off by default.)
 
 Threshold defaults to **$3,700**. Normal T08 rent is ~$4,900–5,400, so anything
 under $3,700 is either a genuine deal or the same pricing bug you caught before.

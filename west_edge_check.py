@@ -205,16 +205,12 @@ def _html_table(units, highlight=False):
 def build_report(units, threshold, include_podium_08, state, no_state):
     t08 = [u for u in units if u["tower_08"]]
 
-    # Price-alert candidates: the 1508 line, or any 2BR+ priced like a glitch.
+    # Price-alert candidates: the T08 line only. Nothing else is of interest.
     cands = []
     for u in units:
         if u["min_rent"] is None or u["min_rent"] > threshold:
             continue
-        if u["tower_08"]:
-            cands.append(u)
-        elif (u["beds"] or 0) >= 2:
-            cands.append(u)
-        elif include_podium_08 and u["ends_08"]:
+        if u["tower_08"] or (include_podium_08 and u["ends_08"]):
             cands.append(u)
 
     fresh = []
@@ -227,7 +223,6 @@ def build_report(units, threshold, include_podium_08, state, no_state):
     now = dt.datetime.now().strftime("%a %b %-d, %-I:%M %p")
     alert = bool(fresh)
     hit_units = [u for u, _ in fresh]
-    other = [u for u in hit_units if not u["tower_08"]]
 
     # ---------------------------------------------------------------- subject
     if alert:
@@ -248,9 +243,6 @@ def build_report(units, threshold, include_podium_08, state, no_state):
     b += ["West Edge — T08 line (2BR/2BA, 1,362 sf)",
           "Same stack as 1508.   %s" % now, "",
           _text_table(t08), ""]
-    if other:
-        b += ["Also under %s (not T08):" % money(threshold), "",
-              _text_table(other), ""]
     if not alert:
         b.append("Nothing at or under %s." % money(threshold))
     b += ["", PROPERTY_URL]
@@ -280,11 +272,6 @@ def build_report(units, threshold, include_podium_08, state, no_state):
              '<div style="color:#666;font-size:13px;margin-bottom:10px">'
              'Same stack as 1508 &middot; %s</div>' % now)
     h.append(_html_table(t08))
-
-    if other:
-        h.append('<div style="font:600 15px/1.3 inherit;margin:18px 0 2px">'
-                 'Also under %s (not T08)</div>' % money(threshold))
-        h.append(_html_table(other))
 
     if not alert:
         h.append('<p style="color:#666;font-size:13px;margin:0 0 18px">'
