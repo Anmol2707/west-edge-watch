@@ -45,12 +45,18 @@ De-dup: an alert for `unit@price` fires once. If the price *changes*, it re-fire
 
 ## Schedule
 
-Six checks a day via `launchd` (survives reboots, no Claude session needed):
+Two independent watchers. GitHub Actions owns the daily digest; `launchd` is a
+local alert-only backup, so you get **one** summary a day, not two.
 
-| Time | Behavior |
-|------|----------|
-| 07:12 | check + **daily digest email** |
-| 10:08, 12:22, 14:41, 16:17, 19:33 | check; email **only** on a hit |
+| Watcher | Times (Pacific) | Behavior |
+|---------|-----------------|----------|
+| GitHub Actions | 07:12 | check + **daily digest email** |
+| GitHub Actions | 10:08, 12:22, 14:41, 16:17, 19:33 | email **only** on a hit |
+| launchd (local) | 10:08, 12:22, 14:41, 16:17, 19:33 | email **only** on a hit |
+
+De-dup state is per-watcher, so a genuine hit may email you twice. That is the
+intended trade: better a duplicate than a miss. To drop the local watcher
+entirely, see Uninstall.
 
 Off-the-hour minutes on purpose — the pricing engine and everyone else's scrapers
 cluster on `:00`.
@@ -124,7 +130,7 @@ Add check times by adding `<dict>` entries to `StartCalendarInterval` in
 ### Uninstall
 
 ```bash
-launchctl bootout gui/$(id -u)/com.anmol.westedge; launchctl bootout gui/$(id -u)/com.anmol.westedge.digest; rm ~/Library/LaunchAgents/com.anmol.westedge*.plist
+launchctl bootout gui/$(id -u)/com.anmol.westedge; rm -f ~/Library/LaunchAgents/com.anmol.westedge*.plist
 ```
 
 ## Running in GitHub Actions (laptop-independent)
