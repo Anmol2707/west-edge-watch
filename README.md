@@ -182,6 +182,10 @@ duplicate alert, which is the right trade against missing a unit.
   a feature.
 - If the Mac is asleep at a scheduled minute, launchd runs the job on wake. Deep
   sleep overnight can delay the 07:12 digest.
+- `run_check.sh` exits with the **email send** status, not whatever ran last.
+  `osascript` (the macOS notification) is skipped when absent and can never
+  decide the exit code — it returns 127 on a Linux runner, which previously
+  failed the whole workflow on the alert path even though the email had sent.
 - The parser depends on Greystar's page shape. If they change it, the script exits
   non-zero and the next digest emails you "check FAILED" rather than failing quietly.
 - Rent shown is base rent; it excludes the ~$6/mo required fees, parking and utilities.

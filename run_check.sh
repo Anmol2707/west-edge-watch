@@ -37,13 +37,26 @@ ALERT="$(printf '%s' "$REPORT" | "$PY" -I -c 'import json,sys; print(json.load(s
 if [[ "$ALERT" == "True" ]]; then
   echo "[$(ts)] ALERT — emailing" >>"$LOG"
   printf '%s' "$REPORT" | "$PY" -I "$DIR/notify.py" >>"$LOG" 2>&1
-  # Also pop a local notification in case email is slow to land.
-  SUBJ="$(printf '%s' "$REPORT" | "$PY" -I -c 'import json,sys; print(json.load(sys.stdin)["subject"])')"
-  osascript -e "display notification \"$SUBJ\" with title \"West Edge\" sound name \"Glass\"" 2>/dev/null
+  SEND_RC=$?
+
+  # macOS only; absent on a CI runner. Must not decide this script's exit code.
+  if command -v osascript >/dev/null 2>&1; then
+    SUBJ="$(printf '%s' "$REPORT" | "$PY" -I -c 'import json,sys; print(json.load(sys.stdin)["subject"])')"
+    osascript -e "display notification \"$SUBJ\" with title \"West Edge\" sound name \"Glass\"" >/dev/null 2>&1 || true
+  fi
+
+  [[ $SEND_RC -ne 0 ]] && echo "[$(ts)] ALERT EMAIL FAILED (rc=$SEND_RC)" >>"$LOG"
+  exit $SEND_RC
+
 elif [[ $DIGEST -eq 1 ]]; then
   echo "[$(ts)] digest — emailing" >>"$LOG"
   printf '%s' "$REPORT" | "$PY" -I "$DIR/notify.py" >>"$LOG" 2>&1
+  SEND_RC=$?
+  [[ $SEND_RC -ne 0 ]] && echo "[$(ts)] digest email FAILED (rc=$SEND_RC)" >>"$LOG"
+  exit $SEND_RC
+
 else
   N8="$(printf '%s' "$REPORT" | "$PY" -I -c 'import json,sys; print(len(json.load(sys.stdin).get("t08",[])))')"
   echo "[$(ts)] ok — no hit (${N8} T08 listed)" >>"$LOG"
+  exit 0
 fi
