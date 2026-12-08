@@ -1,0 +1,139 @@
+# West Edge availability watcher
+
+Watches West Edge (1430 2nd Ave, Seattle) for units in the **1508 line** and for
+any 2BR priced like a pricing-engine mistake, and emails you the moment one shows up.
+
+## What it watches
+
+Availability is read from the Greystar property page, which server-renders every
+available unit with its number, floorplan, square footage, availability date and
+full rent matrix — no API key, no browser automation:
+
+```
+https://www.greystar.com/properties/seattle-wa/west-edge-apartments/floorplans
+```
+
+### The "08" line, resolved
+
+Units ending in `08` are **two different apartments**:
+
+| Plan | Floors | Size | Beds | Notes |
+|------|--------|------|------|-------|
+| `T08` | 9+ (tower) | 1,362 sf | 2BR / 2BA | **This is 1508's line** |
+| `P08` | 2–8 (podium) | 852 sf | 1BR / 1BA | Different apartment |
+
+The email shows **only `T08`** — the podium 1-beds were pure noise. Alerts still
+cover any mispriced 2BR anywhere in the tower (see below), which appear in a
+separate "not T08" block only when they exist.
+
+Email is sent as HTML with a plain-text alternative. Gmail renders `text/plain`
+in a proportional font, which destroys column alignment, so the tables are real
+HTML tables.
+
+### Alert rules
+
+Email fires immediately when either is true:
+
+1. A `T08` unit (the 1508 line) is listed at or under the threshold.
+2. **Any** 2BR+ unit is listed at or under the threshold — this is the real
+   glitch-catcher, since a mispriced 2BR anywhere in the tower is worth grabbing.
+
+Threshold defaults to **$3,700**. Normal T08 rent is ~$4,900–5,400, so anything
+under $3,700 is either a genuine deal or the same pricing bug you caught before.
+
+De-dup: an alert for `unit@price` fires once. If the price *changes*, it re-fires.
+
+## Schedule
+
+Six checks a day via `launchd` (survives reboots, no Claude session needed):
+
+| Time | Behavior |
+|------|----------|
+| 07:12 | check + **daily digest email** |
+| 10:08, 12:22, 14:41, 16:17, 19:33 | check; email **only** on a hit |
+
+Off-the-hour minutes on purpose — the pricing engine and everyone else's scrapers
+cluster on `:00`.
+
+## One-time setup: the app password
+
+Email goes out over Gmail SMTP. The password is never stored in this repo — it
+lives in your login keychain. Create a Google **app password**
+(<https://myaccount.google.com/apppasswords>), then store it yourself:
+
+```bash
+./set_password.sh
+```
+
+It prompts twice with hidden input, strips spaces, and rejects an implausible
+value. Use it rather than calling `security` by hand: with
+`add-generic-password`, `-w` **must be the last argument** to prompt, and
+anything following `-w` is silently taken as the password — writing `-w -U`
+stores the literal string `-U` and leaves the update flag off, so later attempts
+fail with "item already exists". Verify:
+
+```bash
+cd /Users/anmolmalhotra/Desktop/claude/agent && python3 -I west_edge_check.py | python3 -I notify.py
+```
+
+## Usage
+
+```bash
+# What's available right now, as the email would read
+python3 -I west_edge_check.py --text
+
+# Preview the exact email (plain-text form)
+python3 -I west_edge_check.py | python3 -I notify.py --dry-run
+
+# Dump the HTML email to ~/.west-edge-watch/preview.html to open in a browser
+python3 -I west_edge_check.py | python3 -I notify.py --write-html
+
+# Simulate an alert at a higher threshold
+python3 -I west_edge_check.py --threshold 5000 --no-state --text
+
+# Preview the email without sending
+python3 -I west_edge_check.py | python3 -I notify.py --dry-run
+
+# Force one scheduled run now
+./run_check.sh --digest
+```
+
+### Files
+
+| Path | Role |
+|------|------|
+| `west_edge_check.py` | Fetch, parse, apply rules, emit JSON report |
+| `notify.py` | Gmail SMTP sender (reads keychain, retries transient failures) |
+| `set_password.sh` | Stores the app password in the keychain, safely |
+| `run_check.sh` | One scheduled run: alert vs. digest vs. silent |
+| `com.anmol.westedge*.plist` | launchd schedules |
+| `~/.west-edge-watch/watch.log` | Run log |
+| `~/.west-edge-watch/state.json` | Alert de-dup state |
+
+### Tuning
+
+Change the threshold in **both** plists (`WEST_EDGE_THRESHOLD`), then reload:
+
+```bash
+launchctl bootout gui/$(id -u)/com.anmol.westedge && launchctl bootstrap gui/$(id -u) ~/Library/LaunchAgents/com.anmol.westedge.plist
+```
+
+Add check times by adding `<dict>` entries to `StartCalendarInterval` in
+`com.anmol.westedge.plist`.
+
+### Uninstall
+
+```bash
+launchctl bootout gui/$(id -u)/com.anmol.westedge; launchctl bootout gui/$(id -u)/com.anmol.westedge.digest; rm ~/Library/LaunchAgents/com.anmol.westedge*.plist
+```
+
+## Known limits
+
+- **Booking is not automated.** The watcher gets you the unit and a direct link;
+  signing the lease is yours. An agent that auto-signs a lease is a liability, not
+  a feature.
+- If the Mac is asleep at a scheduled minute, launchd runs the job on wake. Deep
+  sleep overnight can delay the 07:12 digest.
+- The parser depends on Greystar's page shape. If they change it, the script exits
+  non-zero and the next digest emails you "check FAILED" rather than failing quietly.
+- Rent shown is base rent; it excludes the ~$6/mo required fees, parking and utilities.

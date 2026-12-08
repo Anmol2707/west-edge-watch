@@ -1,0 +1,74 @@
+name: West Edge watch
+
+# Times are UTC — GitHub cron has no timezone support and does not follow DST.
+# The comments give Seattle time during PST (UTC-8); from 8 Mar 2027 these all
+# land one hour later local, which is harmless for this purpose.
+on:
+  schedule:
+    - cron: '12 15 * * *'   # 07:12 PST  <- digest run
+    - cron: '8 18 * * *'    # 10:08 PST
+    - cron: '22 20 * * *'   # 12:22 PST
+    - cron: '41 22 * * *'   # 14:41 PST
+    - cron: '17 0 * * *'    # 16:17 PST (prev day)
+    - cron: '33 3 * * *'    # 19:33 PST (prev day)
+  workflow_dispatch:
+    inputs:
+      digest:
+        description: 'Send the summary even with no hit'
+        type: boolean
+        default: true
+      threshold:
+        description: 'Alert at or under this rent'
+        default: '3700'
+
+permissions:
+  contents: write          # needed to commit the de-dup state back
+
+concurrency:
+  group: west-edge-watch   # never two runs racing on state.json
+  cancel-in-progress: false
+
+jobs:
+  check:
+    runs-on: ubuntu-latest
+    timeout-minutes: 10
+    steps:
+      - uses: actions/checkout@v4
+
+      - name: Check availability and alert
+        env:
+          WEST_EDGE_APP_PASSWORD: ${{ secrets.WEST_EDGE_APP_PASSWORD }}
+          WEST_EDGE_TO: ${{ vars.WEST_EDGE_TO || secrets.WEST_EDGE_TO }}
+          WEST_EDGE_FROM: ${{ vars.WEST_EDGE_FROM || secrets.WEST_EDGE_FROM }}
+          WEST_EDGE_STATE: ${{ github.workspace }}/state.json
+          WEST_EDGE_THRESHOLD: ${{ github.event.inputs.threshold || '3700' }}
+        run: |
+          set -o pipefail
+          if [ "${{ github.event.schedule }}" = "12 15 * * *" ] \
+             || [ "${{ github.event.inputs.digest }}" = "true" ]; then
+            DIGEST=--digest
+          else
+            DIGEST=
+          fi
+          echo "digest flag: ${DIGEST:-<none>}"
+          ./run_check.sh $DIGEST
+          echo "--- log ---"
+          cat "$HOME/.west-edge-watch/watch.log" || true
+
+      - name: Persist alert state
+        if: always()
+        run: |
+          if [ -n "$(git status --porcelain state.json)" ]; then
+            git config user.name  "west-edge-watch[bot]"
+            git config user.email "41898282+github-actions[bot]@users.noreply.github.com"
+            git add state.json
+            git commit -m "state: alert de-dup $(date -u +%FT%TZ)"
+            # Another run may have pushed while we worked.
+            for i in 1 2 3; do
+              git pull --rebase --autostash origin "${GITHUB_REF_NAME}" && break
+              sleep 3
+            done
+            git push origin "HEAD:${GITHUB_REF_NAME}"
+          else
+            echo "state unchanged"
+          fi

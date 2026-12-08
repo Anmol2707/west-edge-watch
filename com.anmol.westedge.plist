@@ -1,0 +1,40 @@
+<?xml version="1.0" encoding="UTF-8"?>
+<!DOCTYPE plist PUBLIC "-//Apple//DTD PLIST 1.0//EN" "http://www.apple.com/DTDs/PropertyList-1.0.dtd">
+<plist version="1.0">
+<dict>
+  <key>Label</key>
+  <string>com.anmol.westedge</string>
+
+  <key>ProgramArguments</key>
+  <array>
+    <string>/Users/anmolmalhotra/Desktop/claude/agent/run_check.sh</string>
+  </array>
+
+  <!-- 6 checks a day. 07:12 run also sends the daily digest (separate job). -->
+  <key>StartCalendarInterval</key>
+  <array>
+    <dict><key>Hour</key><integer>10</integer><key>Minute</key><integer>8</integer></dict>
+    <dict><key>Hour</key><integer>12</integer><key>Minute</key><integer>22</integer></dict>
+    <dict><key>Hour</key><integer>14</integer><key>Minute</key><integer>41</integer></dict>
+    <dict><key>Hour</key><integer>16</integer><key>Minute</key><integer>17</integer></dict>
+    <dict><key>Hour</key><integer>19</integer><key>Minute</key><integer>33</integer></dict>
+  </array>
+
+  <!-- Catch up if the Mac was asleep at the scheduled minute. -->
+  <key>RunAtLoad</key>
+  <false/>
+
+  <key>StandardOutPath</key>
+  <string>/Users/anmolmalhotra/.west-edge-watch/launchd.out</string>
+  <key>StandardErrorPath</key>
+  <string>/Users/anmolmalhotra/.west-edge-watch/launchd.err</string>
+
+  <key>EnvironmentVariables</key>
+  <dict>
+    <key>WEST_EDGE_THRESHOLD</key>
+    <string>3700</string>
+    <key>WEST_EDGE_TO</key>
+    <string>anmol.malhotra7@gmail.com</string>
+  </dict>
+</dict>
+</plist>
