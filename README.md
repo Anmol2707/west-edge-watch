@@ -45,23 +45,28 @@ De-dup: an alert for `unit@price` fires once. If the price *changes*, it re-fire
 
 ## Schedule
 
-Two independent watchers. GitHub Actions owns the daily digest; `launchd` is a
-local alert-only backup, so you get **one** summary a day, not two.
+Runs entirely in **GitHub Actions** — nothing depends on this Mac being awake.
 
-| Watcher | Times (Pacific) | Behavior |
-|---------|-----------------|----------|
-| GitHub Actions | 07:12 | check + **daily digest email** |
-| GitHub Actions | 10:08, 12:22, 14:41, 16:17, 19:33 | email **only** on a hit |
-| launchd (local) | 10:08, 12:22, 14:41, 16:17, 19:33 | email **only** on a hit |
+| Time (Pacific) | Behavior |
+|----------------|----------|
+| 07:12 | check + **daily digest email** |
+| 10:08, 12:22, 14:41, 16:17, 19:33 | email **only** on a hit |
 
-De-dup state is per-watcher, so a genuine hit may email you twice. That is the
-intended trade: better a duplicate than a miss. To drop the local watcher
-entirely, see Uninstall.
+One email a day normally; an extra one the moment a unit lands under the
+threshold. Off-the-hour minutes on purpose — the pricing engine and everyone
+else's scrapers cluster on `:00`.
 
-Off-the-hour minutes on purpose — the pricing engine and everyone else's scrapers
-cluster on `:00`.
+Cron is **UTC and ignores DST**. Times are set for PST (UTC-8); after
+8 Mar 2027 they land an hour later local, which is harmless here.
 
-## One-time setup: the app password
+## Optional: running locally too
+
+The repo still contains everything needed to run on a Mac via `launchd`
+(`run_check.sh` works standalone), but the local watcher is **not installed** —
+GitHub Actions covers it. To add it back, write a plist calling `run_check.sh`
+and store the app password per below.
+
+## The app password (local runs only)
 
 Email goes out over Gmail SMTP. The password is never stored in this repo — it
 lives in your login keychain. Create a Google **app password**
@@ -127,11 +132,10 @@ launchctl bootout gui/$(id -u)/com.anmol.westedge && launchctl bootstrap gui/$(i
 Add check times by adding `<dict>` entries to `StartCalendarInterval` in
 `com.anmol.westedge.plist`.
 
-### Uninstall
+### Turning it off
 
-```bash
-launchctl bootout gui/$(id -u)/com.anmol.westedge; rm -f ~/Library/LaunchAgents/com.anmol.westedge*.plist
-```
+Disable the workflow: repo -> Actions -> "West Edge watch" -> `...` -> Disable
+workflow. Or delete `.github/workflows/watch.yml`.
 
 ## Running in GitHub Actions (laptop-independent)
 
