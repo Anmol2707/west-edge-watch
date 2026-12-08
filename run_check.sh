@@ -10,7 +10,7 @@ set -uo pipefail
 DIR="$(cd "$(dirname "${BASH_SOURCE[0]}")" && pwd)"
 LOG_DIR="$HOME/.west-edge-watch"
 LOG="$LOG_DIR/watch.log"
-THRESHOLD="${WEST_EDGE_THRESHOLD:-3700}"
+THRESHOLD="${WEST_EDGE_THRESHOLD:-4000}"
 PY=/usr/bin/python3
 
 mkdir -p "$LOG_DIR"

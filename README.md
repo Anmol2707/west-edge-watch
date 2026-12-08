@@ -36,8 +36,9 @@ under the threshold. Nothing else alerts: not the podium `P08` 1-beds, not other
 
 (`--include-podium-08` additionally alerts on `P08`; off by default.)
 
-Threshold defaults to **$3,700**. Normal T08 rent is ~$4,900–5,400, so anything
-under $3,700 is either a genuine deal or the same pricing bug you caught before.
+Threshold defaults to **$4,000**. Normal T08 rent is ~$4,900–5,400, so anything
+at or under $4,000 is either a genuine deal or the same pricing bug you caught
+before.
 
 De-dup: an alert for `unit@price` fires once. If the price *changes*, it re-fires.
 

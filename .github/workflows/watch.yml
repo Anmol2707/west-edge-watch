@@ -19,7 +19,7 @@ on:
         default: true
       threshold:
         description: 'Alert at or under this rent'
-        default: '3700'
+        default: '4000'
 
 permissions:
   contents: write          # needed to commit the de-dup state back
@@ -41,7 +41,7 @@ jobs:
           WEST_EDGE_TO: ${{ vars.WEST_EDGE_TO || secrets.WEST_EDGE_TO }}
           WEST_EDGE_FROM: ${{ vars.WEST_EDGE_FROM || secrets.WEST_EDGE_FROM }}
           WEST_EDGE_STATE: ${{ github.workspace }}/state.json
-          WEST_EDGE_THRESHOLD: ${{ github.event.inputs.threshold || '3700' }}
+          WEST_EDGE_THRESHOLD: ${{ github.event.inputs.threshold || '4000' }}
         run: |
           set -o pipefail
           if [ "${{ github.event.schedule }}" = "12 15 * * *" ] \

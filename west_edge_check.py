@@ -30,7 +30,7 @@ UA = (
 )
 
 # Alert if any watched unit's cheapest advertised rent is at or under this.
-DEFAULT_THRESHOLD = 3700
+DEFAULT_THRESHOLD = 4000
 
 # Unit 1508's line. Podium "08" units (floors 2-8, plan P08) are 1-bed/852sf
 # and are NOT the same apartment, so they're reported but not price-alerted
